@@ -7,8 +7,8 @@ Handles all outgoing emails:
 - Daily news digest
 
 Email providers:
-1. Resend (primary)
-2. Gmail SMTP (fallback)
+1. Brevo API (primary)
+2. SMTP (fallback)
 """
 
 import logging
@@ -18,7 +18,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import List
 
-import resend
+import requests
 
 from app.config import settings
 
@@ -27,70 +27,83 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# RESEND
+# BREVO (HTTP API)
 # ============================================================
 
-def _send_with_resend(
+BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def _send_with_brevo(
     to_email: str,
     subject: str,
     html_body: str,
     text_body: str = "",
 ) -> bool:
     """
-    Send email using Resend.
+    Send email using the Brevo transactional API.
+    SMTP_FROM_EMAIL must be a verified sender in Brevo.
     """
 
-    # Check API key
-    if not settings.resend_api_key:
-        logger.warning(
-            "RESEND_API_KEY is not configured."
-        )
+    if not settings.brevo_api_key:
+        logger.warning("BREVO_API_KEY is not configured.")
         return False
 
-    # Resend needs a valid sender address
     if not settings.smtp_from_email:
         logger.error(
             "SMTP_FROM_EMAIL is not configured. "
-            "Set SMTP_FROM_EMAIL to a verified sender email/domain in Resend."
+            "Set it to a sender verified in Brevo."
         )
         return False
 
+    payload = {
+        "sender": {
+            "name": settings.smtp_from_name,
+            "email": settings.smtp_from_email,
+        },
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "htmlContent": html_body,
+    }
+    if text_body:
+        payload["textContent"] = text_body
+
     try:
-        resend.api_key = settings.resend_api_key
-
-        sender = (
-            f"{settings.smtp_from_name} "
-            f"<{settings.smtp_from_email}>"
+        response = requests.post(
+            BREVO_API_URL,
+            headers={
+                "api-key": settings.brevo_api_key,
+                "accept": "application/json",
+                "content-type": "application/json",
+            },
+            json=payload,
+            timeout=30,
         )
 
-        response = resend.Emails.send(
-            {
-                "from": sender,
-                "to": [to_email],
-                "subject": subject,
-                "html": html_body,
-                "text": text_body or "",
-            }
-        )
+        if response.status_code in (200, 201, 202):
+            logger.info(
+                "Brevo email sent. To=%s Subject=%s Response=%s",
+                to_email,
+                subject,
+                response.text,
+            )
+            return True
 
-        logger.info(
-            "✅ Resend email sent successfully. "
-            "To=%s Subject=%s Response=%s",
+        logger.error(
+            "Brevo failed. To=%s Subject=%s Status=%s Body=%s",
             to_email,
             subject,
-            response,
+            response.status_code,
+            response.text,
         )
-
-        return True
+        return False
 
     except Exception as exc:
         logger.exception(
-            "❌ Resend failed. To=%s Subject=%s Error=%s",
+            "Brevo request error. To=%s Subject=%s Error=%s",
             to_email,
             subject,
             exc,
         )
-
         return False
 
 
@@ -224,7 +237,7 @@ def send_email(
     Send an email.
 
     Order:
-        1. Resend
+        1. Brevo API
         2. SMTP
 
     Returns:
@@ -239,16 +252,16 @@ def send_email(
     )
 
     # --------------------------------------------------------
-    # Try Resend first
+    # Try Brevo first
     # --------------------------------------------------------
 
-    if settings.resend_api_key:
+    if settings.brevo_api_key:
 
         logger.info(
-            "Trying Resend..."
+            "Trying Brevo..."
         )
 
-        if _send_with_resend(
+        if _send_with_brevo(
             to_email,
             subject,
             html_body,
@@ -257,13 +270,13 @@ def send_email(
             return True
 
         logger.warning(
-            "Resend failed. Trying SMTP fallback..."
+            "Brevo failed. Trying SMTP fallback..."
         )
 
     else:
 
         logger.info(
-            "Resend is not configured."
+            "Brevo is not configured."
         )
 
     # --------------------------------------------------------

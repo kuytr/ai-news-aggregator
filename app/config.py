@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from_email: str = ""
     smtp_from_name: str = "AI News Aggregator"
-    resend_api_key: str = ""
+    brevo_api_key: str = ""
 
     # --- OTP ---
     otp_expire_minutes: int = 10

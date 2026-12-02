@@ -20,147 +20,147 @@ from app.services.ranking_service import compute_rank_score
 
 logger = logging.getLogger(__name__)
 
+# ------------------------------------------------------------------
+# CATEGORY RULES
+# An article is saved ONLY if it matches a category's own keywords.
+# Keywords are matched as whole words (so "mi" no longer matches
+# inside "admission"). Edit these lists to tune what each tab collects.
+# ------------------------------------------------------------------
 CATEGORY_KEYWORDS: Dict[str, List[str]] = {
+    # IPL: only unambiguous IPL terms (no player names, no "mi"/"dc"/"gt")
     "IPL": [
-        # IPL General
-        "ipl", "indian premier league", "iplt20",
-        # All IPL Teams
-        "csk", "chennai super kings", "ms dhoni", "dhoni",
-        "mi", "mumbai indians", "rohit sharma",
-        "rcb", "royal challengers", "virat kohli",
-        "kkr", "kolkata knight riders", "shreyas iyer",
-        "srh", "sunrisers hyderabad", "pat cummins",
-        "dc", "delhi capitals", "rishabh pant",
-        "pbks", "punjab kings",
-        "rr", "rajasthan royals", "sanju samson",
-        "lsg", "lucknow super giants", "kl rahul",
-        "gt", "gujarat titans", "hardik pandya",
-        # IPL terms
-        "ipl auction", "ipl schedule", "ipl points table",
-        "ipl 2025", "ipl 2026", "ipl match", "ipl final",
-        "ipl qualifier", "ipl eliminator", "super over ipl",
-        "ipl orange cap", "ipl purple cap", "ipl century",
-        "ipl hat trick", "ipl record",
+        "ipl", "iplt20", "indian premier league",
+        "chennai super kings", "csk",
+        "mumbai indians",
+        "royal challengers", "rcb",
+        "kolkata knight riders", "kkr",
+        "sunrisers hyderabad", "srh",
+        "delhi capitals",
+        "punjab kings", "pbks",
+        "rajasthan royals",
+        "lucknow super giants", "lsg",
+        "gujarat titans",
+        "ipl auction", "orange cap", "purple cap",
     ],
     "Cricket": [
-        # Indian Players
+        "cricket", "cricketer", "bcci", "icc", "test match", "test series",
+        "test cricket", "odi", "t20", "t20i", "ranji", "ashes",
+        "wicket", "innings", "batter", "batsman", "bowler", "bowling",
+        "pacer", "spinner", "lbw", "powerplay", "batting", "toss", "stumps", "world test championship",
+        "wtc", "champions trophy", "t20 world cup",
         "virat kohli", "rohit sharma", "ms dhoni", "sachin tendulkar",
-        "hardik pandya", "jasprit bumrah", "shubman gill",
-        "yashasvi jaiswal", "ravindra jadeja", "ravichandran ashwin",
-        "team india", "indian cricket", "bcci",
-        # International Players
-        "ben stokes", "joe root", "steve smith", "pat cummins",
-        "babar azam", "kane williamson", "david warner",
-        "jos buttler", "mitchell starc",
-        # Tournaments
-        "ashes", "world cup cricket", "icc", "champions trophy",
-        "world test championship", "wtc", "t20 world cup",
-        # Cricket Terms
-        "test match", "odi", "t20", "cricket",
-        "century", "wicket", "innings", "over",
-        "batsman", "bowler", "fielding", "powerplay",
-        "drs", "lbw", "no ball", "wide", "boundary",
-        "six", "four", "maiden over", "hat trick",
-        # International Teams
-        "australia cricket", "england cricket", "pakistan cricket",
-        "south africa cricket", "new zealand cricket",
-        "west indies cricket", "sri lanka cricket",
-        "bangladesh cricket", "afghanistan cricket",
+        "jasprit bumrah", "bumrah", "shubman gill", "yashasvi jaiswal",
+        "ravindra jadeja", "ravichandran ashwin", "rishabh pant", "siraj",
+        "akash deep", "team india", "ben stokes", "joe root", "steve smith",
+        "pat cummins", "babar azam", "kane williamson", "jos buttler",
     ],
     "Sports": [
-        # Indian Sports
-        "kabaddi", "pkl", "pro kabaddi", "kho kho",
-        "isl", "indian super league", "football india",
-        "badminton", "pv sindhu", "saina nehwal", "kidambi srikanth",
-        "wrestling", "bajrang punia", "vinesh phogat",
-        "boxing", "mary kom", "neeraj chopra", "javelin",
-        "hockey", "indian hockey",
-        # International Sports
-        "football", "soccer", "fifa", "premier league", "la liga",
-        "bundesliga", "champions league",
-        "tennis", "wimbledon", "us open", "french open",
-        "grand slam", "atp", "wta",
-        "formula 1", "f1", "grand prix",
-        "nba", "basketball", "nfl",
-        "olympics", "asian games", "commonwealth games",
-        "sport", "match", "tournament", "championship",
-        "medal", "gold", "silver", "bronze",
+        "kabaddi", "pro kabaddi", "kho kho", "indian super league",
+        "badminton", "pv sindhu", "wrestling", "boxing", "neeraj chopra",
+        "javelin", "hockey", "football", "soccer", "fifa", "premier league",
+        "la liga", "bundesliga", "champions league", "tennis", "wimbledon",
+        "us open", "french open", "grand slam", "atp", "wta", "formula 1",
+        "f1", "grand prix", "nba", "basketball", "nfl", "olympics",
+        "asian games", "commonwealth games", "athlete", "athletics",
+        "medal", "chess", "grandmaster", "mls", "lionel messi", "ronaldo",
     ],
     "India": [
-        "india", "indian", "modi", "delhi", "mumbai", "bangalore",
-        "chennai", "kolkata", "hyderabad", "pune", "bjp", "congress",
-        "lok sabha", "rajya sabha", "supreme court india",
-        "rbi", "sebi", "isro", "tata", "reliance",
-        "infosys", "wipro", "rupee",
+        "india", "indian", "delhi", "mumbai", "bengaluru", "bangalore",
+        "chennai", "kolkata", "hyderabad", "pune", "isro", "rupee",
+        "rbi", "sebi", "infosys", "wipro",
     ],
     "Politics": [
-        "politics", "government", "election", "modi", "bjp", "congress",
-        "parliament", "lok sabha", "rajya sabha", "chief minister",
-        "prime minister", "president", "governor", "policy", "law",
-        "bill", "constitution", "court", "cbi", "ed",
-        "assembly election", "vote", "campaign", "party", "minister",
-        "white house", "trump", "eu", "nato", "un",
+        "politics", "political", "election", "elections", "modi", "bjp",
+        "congress", "parliament", "lok sabha", "rajya sabha",
+        "chief minister", "prime minister", "minister", "supreme court",
+        "assembly election", "cbi", "trump", "white house",
+        "senate", "democrat", "republican", "constitution",
     ],
     "AI": [
         "artificial intelligence", "machine learning", "deep learning",
         "neural network", "openai", "chatgpt", "llm", "gpt", "claude",
-        "gemini", "ai model", "generative ai", "automation", "robotics",
-        "natural language", "computer vision", "data science",
-        "ai india", "tech startup india",
+        "gemini", "anthropic", "ai model", "generative ai", "ai agent",
+        "robotics", "natural language", "computer vision", "data science",
+        "ai",
     ],
     "Technology": [
-        "software", "hardware", "tech", "startup", "app", "smartphone",
-        "google", "apple", "microsoft", "meta", "5g", "jio",
+        "software", "hardware", "tech", "technology", "smartphone",
+        "iphone", "macbook", "android", "google", "apple inc", "microsoft", "5g", "jio",
         "airtel", "cybersecurity", "blockchain", "cloud computing",
-        "semiconductor", "chip", "electric vehicle", "gadget",
-        "mobile", "laptop", "internet", "upi", "fintech",
+        "semiconductor", "electric vehicle", "gadget", "laptop", "upi",
+        "fintech", "startup", "startups", "samsung", "tesla",
     ],
     "Business": [
-        "business", "economy", "market", "stock", "sensex", "nifty",
-        "bse", "nse", "rbi", "gdp", "inflation", "budget",
-        "finance", "investment", "ipo", "startup", "unicorn",
-        "tata", "reliance", "adani", "mahindra", "bajaj",
-        "revenue", "profit", "merger", "acquisition", "trade",
+        "business", "economy", "economic", "stocks", "stock market",
+        "sensex", "nifty", "bse", "nse", "gdp", "inflation", "budget",
+        "finance", "investment", "investor", "ipo", "unicorn", "tata",
+        "reliance", "adani", "mahindra", "bajaj", "revenue", "profit",
+        "merger", "acquisition", "share price", "earnings", "banking", "central bank", "hdfc bank", "sbi", "icici",
     ],
     "World": [
-        "world", "international", "global", "usa", "uk", "china",
-        "russia", "pakistan", "ukraine", "war", "peace",
-        "united nations", "nato", "eu", "climate", "g20",
-        "diplomacy", "foreign", "bilateral", "sanctions",
+        "ukraine", "russia", "china", "united nations", "nato", "g20",
+        "sanctions", "gaza", "israel", "diplomacy", "bilateral",
+        "foreign minister", "european union", "middle east", "warfare", "airstrike", "missile",
+        "ceasefire", "united states", "britain", "japan", "pakistan",
     ],
     "Science": [
-        "science", "research", "isro", "nasa", "space", "mission",
-        "chandrayaan", "gaganyaan", "satellite", "physics",
-        "biology", "chemistry", "study", "discovery",
-        "climate change", "environment", "pollution",
+        "science", "scientist", "scientists", "nasa", "outer space", "space agency", "spacex", "space station",
+        "chandrayaan", "gaganyaan", "satellite", "physics", "biology",
+        "chemistry", "astronomy", "climate change", "environment",
+        "pollution", "telescope", "space mission", "moon mission", "mars mission",
     ],
     "Health": [
-        "health", "medicine", "hospital", "disease", "vaccine",
-        "aiims", "icmr", "covid", "drug", "treatment",
-        "mental health", "cancer", "diabetes", "nutrition",
-        "fitness", "surgery", "pharmacy", "ayurveda",
+        "health", "medicine", "medical", "hospital", "disease", "vaccine",
+        "aiims", "icmr", "covid", "drug", "treatment", "mental health",
+        "cancer", "diabetes", "nutrition", "fitness", "surgery",
+        "ayurveda", "doctor", "doctors", "patients",
     ],
     "Entertainment": [
-        "bollywood", "movie", "film", "actor", "actress",
-        "shah rukh khan", "salman khan", "deepika", "ranveer",
-        "music", "song", "album", "ott", "netflix", "amazon prime",
-        "hotstar", "disney", "award", "filmfare", "oscar",
-        "tv show", "web series", "streaming", "concert",
+        "bollywood", "movie", "movies", "film", "films", "actor", "actress",
+        "shah rukh khan", "salman khan", "deepika", "ranveer", "music",
+        "song", "album", "ott", "netflix", "amazon prime", "hotstar",
+        "disney", "filmfare", "oscar", "oscars", "tv show", "web series",
+        "streaming", "concert", "celebrity", "gaming", "video game",
+        "gta", "streamer", "box office",
     ],
 }
 
-INDIAN_SOURCES = [
-    "ndtv", "times of india", "the hindu", "indian express",
-    "hindustan times", "india today", "economic times", "livemint",
-    "business standard", "gadgets360", "digit", "entrackr",
-    "yourstory", "inc42", "espncricinfo", "cricbuzz", "crictracker",
-    "sportskeeda", "sportstar", "scroll", "iplt20", "cricketworld",
+# Score multiplier used only when choosing between categories.
+# IPL wins over Cricket; broad categories (India/World) lose ties.
+CATEGORY_WEIGHT: Dict[str, float] = {
+    "IPL": 2.0,
+    "India": 0.5,
+    "World": 0.5,
+}
+
+# Order used to break exact ties (most specific first).
+CATEGORY_PRIORITY: List[str] = [
+    "IPL", "Cricket", "Sports", "AI", "Science", "Health", "Entertainment",
+    "Technology", "Business", "Politics", "India", "World",
 ]
 
-IPL_SOURCES = [
-    "iplt20", "cricbuzz", "espncricinfo", "crictracker",
-    "ndtvsports", "sportskeeda", "sportstar",
-]
+TITLE_POINTS = 3     # keyword found in the title
+CONTENT_POINTS = 1   # keyword found only in the article text
+MIN_SCORE = 2        # a title hit, or 2 different text hits, is enough
+
+# Short team codes that are only safe when written in CAPITALS,
+# e.g. "MI's struggles" counts, but "mi" inside "admission" never does.
+CASE_SENSITIVE_KEYWORDS: Dict[str, List[str]] = {
+    "IPL": ["MI", "GT", "RR"],
+}
+
+# Pre-compiled whole-word patterns (plural "s" allowed).
+_CATEGORY_PATTERNS: Dict[str, List["re.Pattern[str]"]] = {
+    category: [
+        re.compile(r"\b" + re.escape(kw) + r"(?:s|es)?\b", re.IGNORECASE)
+        for kw in keywords
+    ]
+    for category, keywords in CATEGORY_KEYWORDS.items()
+}
+for _category, _codes in CASE_SENSITIVE_KEYWORDS.items():
+    _CATEGORY_PATTERNS[_category].extend(
+        re.compile(r"\b" + re.escape(code) + r"\b") for code in _codes
+    )
 
 
 def _generate_content_hash(title: str, url: str) -> str:
@@ -168,48 +168,35 @@ def _generate_content_hash(title: str, url: str) -> str:
     return hashlib.sha256(content.encode()).hexdigest()
 
 
-def _auto_categorize(title: str, content: str, source: str = "") -> str:
-    text = f"{title} {content} {source}".lower()
+def _auto_categorize(title: str, content: str, source: str = "") -> Optional[str]:
+    """
+    Return the best matching category, or None if the article does not
+    match any category (in which case it is NOT saved).
+    The feed/source name is intentionally ignored: an IPL feed can
+    contain unrelated stories.
+    """
+    title = title or ""
+    content = content or ""
     scores: Dict[str, int] = {}
 
-    for category, keywords in CATEGORY_KEYWORDS.items():
-        score = sum(1 for kw in keywords if kw in text)
-
-        # Boost IPL — highest priority
-        if category == "IPL" and any(
-            src in source.lower() for src in IPL_SOURCES
-        ):
-            score += 6
-        # Extra boost if title directly mentions IPL
-        if category == "IPL" and "ipl" in title.lower():
-            score += 8
-
-        # Boost Cricket
-        if category == "Cricket" and any(
-            src in source.lower() for src in
-            ["cricinfo", "cricbuzz", "crictracker", "icc", "bcci"]
-        ):
-            score += 5
-
-        # Boost Sports
-        if category == "Sports" and any(
-            src in source.lower() for src in
-            ["espn", "sport", "sportskeeda", "sportstar", "ndtvsports"]
-        ):
-            score += 3
-
-        # Boost India
-        if category == "India" and any(
-            src in source.lower() for src in INDIAN_SOURCES
-        ):
-            score += 2
-
-        if score > 0:
+    for category, patterns in _CATEGORY_PATTERNS.items():
+        score = 0
+        for pattern in patterns:
+            if pattern.search(title):
+                score += TITLE_POINTS
+            elif pattern.search(content):
+                score += CONTENT_POINTS
+        if score >= MIN_SCORE:
             scores[category] = score
 
-    if scores:
-        return max(scores, key=scores.get)  # type: ignore
-    return "India"
+    if not scores:
+        return None
+
+    def rank(category: str):
+        weighted = scores[category] * CATEGORY_WEIGHT.get(category, 1.0)
+        return (weighted, -CATEGORY_PRIORITY.index(category))
+
+    return max(scores, key=rank)
 
 
 def _clean_html(text: str) -> str:
@@ -253,9 +240,12 @@ def _save_article(db: Session, article_data: dict) -> Optional[Article]:
 
     content = article_data.get("content", "") or ""
     source = article_data.get("source", "")
-    category = article_data.get("category") or _auto_categorize(
-        title, content, source
-    )
+    # Decide the category from the article text itself. If it does not
+    # match any category, skip it (do not save).
+    category = _auto_categorize(title, content, source)
+    if category is None:
+        logger.info(f"Skipped (no matching category): {title[:60]}")
+        return None
     summary = summarize_article(title, content)
     sentiment_text = f"{title} {content}"
     sentiment, sentiment_score = analyze_sentiment(sentiment_text)
