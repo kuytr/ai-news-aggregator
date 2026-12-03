@@ -2,20 +2,27 @@
 {% block title %}AI News Aggregator — Latest Tech & World News{% endblock %}
 
 {% block content %}
+{# emoji for each category #}
+{% set cat_icons = {
+    'IPL': '🏆', 'Cricket': '🏏', 'Sports': '⚽', 'India': '🗺️', 'Politics': '🏛️',
+    'AI': '🤖', 'Technology': '💻', 'Business': '💼', 'World': '🌍',
+    'Science': '🔬', 'Health': '🩺', 'Entertainment': '🎬'
+} %}
+
 <!-- ========== HERO SECTION ========== -->
 <section class="hero-section">
     <div class="container">
         <div class="hero-content text-center">
-            <div class="hero-badge mb-3">
-                <i class="bi bi-stars"></i> AI-Powered News
+            <div class="hero-badge">
+                <span class="pulse-dot"></span> Live &middot; AI-powered news
             </div>
             <h1 class="hero-title">
-                Stay Ahead with<br>
-                <span class="text-accent">Intelligent News</span>
+                Stay ahead with<br>
+                <span class="text-accent">intelligent news</span>
             </h1>
             <p class="hero-subtitle">
-                AI-summarized articles, sentiment analysis, and personalized feeds —
-                all in one beautiful dashboard.
+                AI-summarized articles, sentiment analysis and personalized feeds &mdash;
+                all in one place.
             </p>
 
             <!-- Hero Search -->
@@ -37,15 +44,42 @@
                 </div>
             </form>
 
+            <!-- Quick topics -->
+            <div class="quick-tags">
+                <span class="quick-label">Popular:</span>
+                <a href="/?category=IPL">🏆 IPL</a>
+                <a href="/?category=AI">🤖 AI</a>
+                <a href="/?category=Cricket">🏏 Cricket</a>
+                <a href="/?category=Technology">💻 Technology</a>
+                <a href="/?category=Business">💼 Business</a>
+            </div>
+
             <!-- Quick stats -->
             <div class="hero-stats">
-                <span><i class="bi bi-newspaper text-accent"></i> {{ total }} Articles</span>
-                <span><i class="bi bi-tags text-accent"></i> {{ categories|length }} Categories</span>
+                <span><i class="bi bi-newspaper text-accent"></i> <b class="count" data-count="{{ total }}">{{ total }}</b> Articles</span>
+                <span><i class="bi bi-tags text-accent"></i> <b>{{ categories|length }}</b> Categories</span>
                 <span><i class="bi bi-robot text-accent"></i> AI Summarized</span>
             </div>
         </div>
     </div>
 </section>
+
+<!-- ========== TRENDING TICKER ========== -->
+{% if articles and not search_query %}
+<div class="ticker" aria-label="Trending headlines">
+    <span class="ticker-label"><span class="pulse-dot"></span> Trending</span>
+    <div class="ticker-track">
+        <div class="ticker-move">
+            {% for article in articles[:8] %}
+            <a href="/article/{{ article.id }}">{{ article.title }}</a>
+            {% endfor %}
+            {% for article in articles[:8] %}
+            <a href="/article/{{ article.id }}" aria-hidden="true" tabindex="-1">{{ article.title }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <!-- ========== FILTERS & SORT BAR ========== -->
 <section class="filter-section py-3">
@@ -56,12 +90,12 @@
             <div class="category-pills">
                 <a href="/?sort={{ sort }}{% if search_query %}&search={{ search_query }}{% endif %}"
                    class="category-pill {% if selected_category == 'All' %}active{% endif %}">
-                    All
+                    ✨ All
                 </a>
                 {% for cat in categories %}
                 <a href="/?category={{ cat }}&sort={{ sort }}{% if search_query %}&search={{ search_query }}{% endif %}"
                    class="category-pill {% if selected_category == cat %}active{% endif %}">
-                    {{ cat }}
+                    {{ cat_icons.get(cat, '📰') }} {{ cat }}
                 </a>
                 {% endfor %}
             </div>
@@ -91,10 +125,10 @@
     <div class="container">
         {% if search_query %}
         <div class="search-results-header mb-4">
-            <h5 class="text-muted">
+            <h5>
                 <i class="bi bi-search me-2"></i>
-                Results for "<strong class="text-light">{{ search_query }}</strong>"
-                — {{ total }} articles found
+                Results for "<strong class="text-accent">{{ search_query }}</strong>"
+                &mdash; {{ total }} articles found
             </h5>
         </div>
         {% endif %}
@@ -102,17 +136,27 @@
         {% if articles %}
         <div class="row g-4">
             {% for article in articles %}
-            <div class="col-12 col-md-6 col-xl-4">
-                <div class="article-card h-100">
+            {% set featured = (loop.first and page == 1 and not search_query) %}
+            {% set icon = cat_icons.get(article.category, '📰') %}
+            <div class="col-12 col-md-6 col-xl-4 {% if featured %}col-featured{% endif %}">
+                <div class="article-card h-100 {% if featured %}is-featured{% endif %}"
+                     data-cat="{{ article.category | lower | replace(' ', '-') }}">
+
+                    {% if featured %}
+                    <span class="featured-badge">🔥 Top story</span>
+                    {% endif %}
+
                     <!-- Article Image -->
                     {% if article.image_url %}
                     <div class="article-image">
-                        <img src="{{ article.image_url }}" alt="{{ article.title }}" loading="lazy">
+                        <img src="{{ article.image_url }}" alt="{{ article.title }}" loading="lazy"
+                             onerror="this.closest('.article-image').classList.add('img-failed')">
                         <div class="image-overlay"></div>
+                        <span class="img-fallback-icon">{{ icon }}</span>
                     </div>
                     {% else %}
                     <div class="article-image-placeholder">
-                        <i class="bi bi-newspaper"></i>
+                        <span>{{ icon }}</span>
                     </div>
                     {% endif %}
 
@@ -120,7 +164,7 @@
                     <div class="article-card-body">
                         <!-- Meta row -->
                         <div class="article-meta">
-                            <span class="category-tag">{{ article.category }}</span>
+                            <span class="category-tag">{{ icon }} {{ article.category }}</span>
                             <span class="sentiment-badge sentiment-{{ article.sentiment | lower }}">
                                 {% if article.sentiment == 'Positive' %}<i class="bi bi-emoji-smile-fill"></i>
                                 {% elif article.sentiment == 'Negative' %}<i class="bi bi-emoji-frown-fill"></i>
@@ -200,8 +244,8 @@
         {% else %}
         <!-- Empty state -->
         <div class="empty-state text-center py-5">
-            <i class="bi bi-newspaper display-1 text-muted"></i>
-            <h3 class="mt-3 text-muted">No articles found</h3>
+            <div class="empty-emoji">📭</div>
+            <h3 class="mt-3">No articles found</h3>
             <p class="text-muted">
                 {% if search_query %}
                     Try a different search term.

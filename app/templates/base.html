@@ -1,71 +1,33 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}AI News Aggregator{% endblock %}</title>
 
+    <!-- Remember the chosen theme before the page paints (default: dark) -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('theme') || 'dark';
+                document.documentElement.setAttribute('data-bs-theme', t);
+                document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+        })();
+    </script>
+
+    <!-- Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
-    <!-- Custom CSS -->
+    <!-- Base styles, then the new design on top -->
     <link href="/static/css/style.css" rel="stylesheet">
-
-    <style>
-        /* Floating Refresh Button */
-        #refreshBtn {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, #0284c7, #0369a1);
-            border: none;
-            color: white;
-            font-size: 1.4rem;
-            cursor: pointer;
-            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.4);
-            z-index: 9999;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        #refreshBtn:hover {
-            transform: scale(1.1);
-            box-shadow: 0 6px 28px rgba(0, 212, 255, 0.6);
-        }
-        #refreshBtn:disabled {
-            background: #444;
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
-        }
-        #refreshBtn .spinning {
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-
-        /* Toast */
-        #refreshToast {
-            background: #ffffff;
-            border: 1px solid #0284c7;
-            color: #172033;
-            border-radius: 12px;
-            padding: 12px 20px;
-            font-size: 0.95rem;
-            box-shadow: 0 8px 24px rgba(15,23,42,0.12);
-            min-width: 260px;
-            text-align: center;
-        }
-        #refreshToast.success { border-color: #00ff88; }
-        #refreshToast.error { border-color: #ff4444; }
-    </style>
+    <link href="/static/css/custom.css" rel="stylesheet">
 
     {% block extra_head %}{% endblock %}
 </head>
@@ -78,7 +40,7 @@
                 <span class="brand-name">AI<span class="text-accent">News</span></span>
             </a>
 
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Menu">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
@@ -93,7 +55,7 @@
                             placeholder="Search news..."
                             value="{{ search_query | default('') }}"
                         >
-                        <button class="btn btn-accent" type="submit">
+                        <button class="btn btn-accent" type="submit" aria-label="Search">
                             <i class="bi bi-search"></i>
                         </button>
                     </div>
@@ -101,6 +63,12 @@
 
                 <!-- Right nav items -->
                 <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item">
+                        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch light / dark theme" title="Switch theme">
+                            <i class="bi bi-sun-fill icon-sun"></i>
+                            <i class="bi bi-moon-stars-fill icon-moon"></i>
+                        </button>
+                    </li>
                     {% if current_user %}
                         <li class="nav-item">
                             <a class="nav-link" href="/dashboard">
@@ -143,23 +111,17 @@
                 <strong class="text-dark">AI News Aggregator</strong> &mdash;
                 Powered by OpenAI &bull; FastAPI &bull; Bootstrap 5
             </p>
-            <p class="text-muted small mt-1">© 2024 All rights reserved.</p>
+            <p class="text-muted small mt-1">&copy; <span id="year">2026</span> All rights reserved.</p>
         </div>
     </footer>
 
     <!-- ========== FLOATING REFRESH BUTTON ========== -->
-    <button id="refreshBtn" onclick="refreshNews()" title="Fetch latest news">
+    <button id="refreshBtn" onclick="refreshNews()" title="Fetch latest news" aria-label="Fetch latest news">
         <i class="bi bi-arrow-clockwise" id="refreshIcon"></i>
     </button>
 
     <!-- Toast Notification -->
-    <div id="refreshToast" style="
-        position: fixed;
-        bottom: 100px;
-        right: 30px;
-        z-index: 9999;
-        display: none;
-    ">
+    <div id="refreshToast" style="display: none;">
         <span id="toastMsg"></span>
     </div>
 
